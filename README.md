@@ -14,6 +14,8 @@ AlgoLogger는 iOS 앱에서 사용할 수 있는 로깅 라이브러리 모음�
 
 ## 설치 방법
 
+2.3.0부터 Swift Package Manager로만 배포합니다. CocoaPods로 설치한 프로젝트는 2.3.0으로 업데이트할 때 Swift Package Manager로 전환하세요.
+
 Xcode에서 Add Package Dependencies로 아래 URL 추가:
 
 - https://github.com/Algorigo/AlgoLogger_iOS.git
@@ -22,7 +24,7 @@ Xcode에서 Add Package Dependencies로 아래 URL 추가:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/Algorigo/AlgoLogger_iOS.git", from: "2.1.6")
+    .package(url: "https://github.com/Algorigo/AlgoLogger_iOS.git", from: "2.3.0")
 ],
 targets: [
     .target(
