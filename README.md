@@ -39,6 +39,8 @@ targets: [
 ]
 ```
 
+공식 태그를 발행한 뒤 2.3.0에 고정하려면 Xcode에서 **Exact Version**을 선택하거나 위 선언의 `from: "2.3.0"`을 `exact: "2.3.0"`으로 변경합니다.
+
 ## 배포(Publish) 방법
 
 SwiftPM은 저장소의 버전 태그로 패키지를 배포합니다.
@@ -50,10 +52,10 @@ SwiftPM은 저장소의 버전 태그로 패키지를 배포합니다.
 2. 버전 태그 생성/푸시
 
 ```bash
-git add .
-git commit -m "Release x.y.z"
-git tag x.y.z
-git push origin x.y.z
+git fetch origin v2/master
+# release_commit은 v2/master에 반영된 릴리스 PR의 병합 커밋입니다.
+git tag -a x.y.z "$release_commit" -m "x.y.z"
+git push origin refs/tags/x.y.z
 ```
 
 3. Xcode/클라이언트에서 확인
