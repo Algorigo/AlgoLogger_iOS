@@ -31,6 +31,7 @@ let package = Package(
         .package(url: "https://github.com/DataDog/dd-sdk-ios.git", .upToNextMajor(from: "3.13.0")),
     ],
     targets: [
+        .testTarget(name: "AlgoLoggerAWSTests", dependencies: ["AlgoLoggerAWS"]),
         // Targets are the basic building blocks of a package, defining a module or a test suite.
         // Targets can depend on other targets in this package and products from dependencies.
         .target(

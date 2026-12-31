@@ -25,6 +25,7 @@ public class CloudWatchDestination: AlgorigoLoggingDestination {
     }
     
     fileprivate let client: CloudWatchLogsClient
+    private let maxMessageSize: Int
     
     fileprivate let disposeBag = DisposeBag()
     fileprivate var logUploadStream: LogUploadStream!
@@ -49,6 +50,8 @@ public class CloudWatchDestination: AlgorigoLoggingDestination {
         createLogGroup: Bool = true,
         createLogStream: Bool = true
     ) throws {
+        guard maxMessageSize >= 26 else { throw LogDatabase.LogDatabaseError.invalidMessageLimit }
+        self.maxMessageSize = maxMessageSize
         let configuration: CloudWatchLogsClient.CloudWatchLogsClientConfig
         switch credentialsProviderHolder {
         case .accessKeyProvider(let accessKey, let secretKey):
@@ -175,14 +178,14 @@ public class CloudWatchDestination: AlgorigoLoggingDestination {
                 observer(.failure(CloudWatchDestinationError.destinationReleased))
                 return Disposables.create()
             }
-            let input = DescribeLogGroupsInput(logGroupNamePrefix: logGroupName)
             Task {
                 do {
-                    let output = try await self.client.describeLogGroups(input: input)
-                    let empty = output.logGroups?.filter({ group in
-                        group.logGroupName == logGroupName
-                    }).isEmpty ?? true
-                    observer(.success(!empty))
+                    let exists = try await cloudWatchNameExists(logGroupName) { cursor in
+                        let input = DescribeLogGroupsInput(logGroupNamePrefix: logGroupName, nextToken: cursor)
+                        let output = try await self.client.describeLogGroups(input: input)
+                        return (output.logGroups?.compactMap { $0.logGroupName } ?? [], output.nextToken)
+                    }
+                    observer(.success(exists))
                 } catch {
                     observer(.failure(error))
                 }
@@ -262,14 +265,14 @@ public class CloudWatchDestination: AlgorigoLoggingDestination {
                 observer(.failure(CloudWatchDestinationError.destinationReleased))
                 return Disposables.create()
             }
-            let input = DescribeLogStreamsInput(logGroupName: logGroupName, logStreamNamePrefix: logStreamName)
             Task {
                 do {
-                    let output = try await self.client.describeLogStreams(input: input)
-                    let empty = output.logStreams?.filter({ stream in
-                        stream.logStreamName == logStreamName
-                    }).isEmpty ?? true;
-                    observer(.success(!empty))
+                    let exists = try await cloudWatchNameExists(logStreamName) { cursor in
+                        let input = DescribeLogStreamsInput(logGroupName: logGroupName, logStreamNamePrefix: logStreamName, nextToken: cursor)
+                        let output = try await self.client.describeLogStreams(input: input)
+                        return (output.logStreams?.compactMap { $0.logStreamName } ?? [], output.nextToken)
+                    }
+                    observer(.success(exists))
                 } catch {
                     observer(.failure(error))
                 }
@@ -409,7 +412,7 @@ public class CloudWatchDestination: AlgorigoLoggingDestination {
         
         let logData: LogDatabase.LogData
         do {
-            logData = try LogDatabase.LogData(message: message, timestamp: date)
+            logData = try LogDatabase.LogData(message: message, timestamp: date, maxSize: maxMessageSize)
         } catch {
             self.owner?.warning("message is not decodable", userInfo: [_Key.errorKey: error])
             return
