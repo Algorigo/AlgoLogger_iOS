@@ -14,7 +14,7 @@ class LogDatabase {
     
     enum LogDatabaseError: Error {
         case logDatabaseReleased
-        case messageNotEncodable
+        case invalidMessageLimit
         case noElement
     }
     
@@ -27,18 +27,23 @@ class LogDatabase {
         
         init(message: String, timestamp: Date, maxSize: Int = Int.max) throws {
             self.timestamp = timestamp
-            guard let data = message.data(using: .utf8) else {
-                throw LogDatabaseError.messageNotEncodable
+            guard maxSize >= Self.EXTRA_MSG_PAYLOAD_SIZE else {
+                throw LogDatabaseError.invalidMessageLimit
             }
-            
-            let dataSize = data.count + LogData.EXTRA_MSG_PAYLOAD_SIZE
-            if dataSize > maxSize {
-                self.size = maxSize
-                self.message = data.subdata(in: 0..<maxSize - LogData.EXTRA_MSG_PAYLOAD_SIZE).string()
-            } else {
-                self.size = data.count
+            let budget = maxSize - Self.EXTRA_MSG_PAYLOAD_SIZE
+            let count = message.utf8.count
+            if count <= budget {
                 self.message = message
+                self.size = count + Self.EXTRA_MSG_PAYLOAD_SIZE
+                return
             }
+            // A byte limit may land inside a multibyte Unicode scalar.
+            var bytes = Array(message.utf8.prefix(budget))
+            while !bytes.isEmpty && String(bytes: bytes, encoding: .utf8) == nil {
+                bytes.removeLast()
+            }
+            self.message = String(decoding: bytes, as: UTF8.self)
+            self.size = bytes.count + Self.EXTRA_MSG_PAYLOAD_SIZE
         }
         
     }
@@ -108,7 +113,7 @@ class LogDatabase {
                 let insert = LogDatabase.LOG_TABLE.insert(
                     LogDatabase.COLUMN_MESSAGE <- log.message,
                     LogDatabase.COLUMN_TIMESTAMP <- log.timestamp,
-                    LogDatabase.COLUMN_SIZE <- Int64(log.message.count),
+                    LogDatabase.COLUMN_SIZE <- Int64(log.size),
                     LogDatabase.COLUMN_CREATED_AT <- Date(),
                     LogDatabase.COLUMN_SEND_INDEX <- 0
                 )
@@ -250,11 +255,5 @@ class LogDatabase {
             return Disposables.create()
         }
         .subscribe(on: ConcurrentDispatchQueueScheduler(qos: .background))
-    }
-}
-
-fileprivate extension Data {
-    func string() -> String {
-        return String(data: self, encoding: .utf8) ?? subdata(in: 0..<count-1).string()
     }
 }
