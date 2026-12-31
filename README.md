@@ -24,7 +24,7 @@ Xcode에서 Add Package Dependencies로 아래 URL 추가:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/Algorigo/AlgoLogger_iOS.git", from: "2.3.0")
+    .package(url: "https://github.com/Algorigo/AlgoLogger_iOS.git", from: "2.3.1")
 ],
 targets: [
     .target(
@@ -39,7 +39,7 @@ targets: [
 ]
 ```
 
-공식 태그를 발행한 뒤 2.3.0에 고정하려면 Xcode에서 **Exact Version**을 선택하거나 위 선언의 `from: "2.3.0"`을 `exact: "2.3.0"`으로 변경합니다.
+2.3.1에 고정하려면 Xcode에서 **Exact Version**을 선택하거나 위 선언의 `from: "2.3.1"`을 `exact: "2.3.1"`으로 변경합니다.
 
 ## 배포(Publish) 방법
 
